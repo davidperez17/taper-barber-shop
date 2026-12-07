@@ -44,3 +44,6 @@ Thumbs.db
 # Video Remotion (proyecto aparte)
 /video/node_modules
 /video/out
+
+# config local de servidores MCP (Claude Code)
+.mcp.json
