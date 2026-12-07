@@ -13,6 +13,8 @@ export interface FormState {
   // Eco de lo escrito (registro): React 19 resetea el form tras cada submit y
   // sin esto un error (teléfono duplicado, PIN) borraba todos los campos.
   valores?: { nombre: string; telefono: string; correo: string };
+  /** Login: la cuenta no tiene PIN → la página cambia al paso de crearlo. */
+  setup?: boolean;
 }
 
 const esPinValido = (pin: string) => /^\d{6}$/.test(pin);
@@ -97,7 +99,9 @@ export async function loginCliente(
       const r = res.restantes ?? 0;
       return { error: `PIN incorrecto. Te queda${r === 1 ? "" : "n"} ${r} intento${r === 1 ? "" : "s"}.` };
     }
-    if (res.error === "necesita_pin") return { error: "Configura tu PIN para continuar." };
+    // La página pasa sola al paso de crear PIN (p.ej. lo reiniciaron mientras
+    // el cliente estaba en "Ingresa tu PIN").
+    if (res.error === "necesita_pin") return { error: "Tu cuenta necesita un PIN nuevo. Pide tu código en la barbería.", setup: true };
     return { error: "No encontramos una cuenta con ese teléfono." };
   }
 
@@ -105,7 +109,7 @@ export async function loginCliente(
   redirect("/tarjeta");
 }
 
-/** Setup de PIN para cuentas existentes sin PIN. */
+/** Crear PIN (cuenta sin PIN) o restablecerlo (olvidó el PIN), con código de activación. */
 export async function crearPin(
   _prev: FormState,
   formData: FormData,
@@ -114,30 +118,45 @@ export async function crearPin(
   const pin = String(formData.get("pin") ?? "");
   const pin2 = String(formData.get("pin2") ?? "");
   const codigo = String(formData.get("codigo") ?? "").replace(/\D/g, "");
+  // Validar antes de la RPC: un código vacío o incompleto cuenta como fallo en
+  // la base (5 fallos invalidan el código y el cliente debe volver a la barbería).
+  if (!/^\d{6}$/.test(codigo)) {
+    return { error: "Escribe el código de activación de 6 dígitos que te dio la barbería." };
+  }
   if (!esPinValido(pin)) return { error: "El PIN debe ser de 6 dígitos." };
   if (pin !== pin2) return { error: "Los PIN no coinciden." };
 
   const sb = await createClient();
-  // 0038: crear el PIN exige el código de activación que genera el staff.
-  let { data, error } = await sb.rpc("set_cliente_pin", { p_telefono: telefono, p_pin: pin, p_codigo: codigo });
-  if (error?.code === "PGRST202") {
-    ({ data, error } = await sb.rpc("set_cliente_pin", { p_telefono: telefono, p_pin: pin }));
-  }
+  // Crear/restablecer el PIN exige el código de activación que genera el staff
+  // (0038). Sin plan B a la firma vieja: esa no pedía código.
+  const { data, error } = await sb.rpc("set_cliente_pin", { p_telefono: telefono, p_pin: pin, p_codigo: codigo });
+  const VENCIDO = "Tu código venció o ya no es válido. Pide uno nuevo en la barbería.";
   if (error) {
-    if (/vencido|inexistente/i.test(error.message)) {
-      return { error: "Tu código venció o ya no es válido. Pide uno nuevo en la barbería." };
-    }
+    // Base sin 0043: los estados llegan como excepción.
+    if (/vencido|inexistente/i.test(error.message)) return { error: VENCIDO };
+    if (/no encontrada/i.test(error.message)) return { error: "No encontramos una cuenta con ese teléfono." };
     return { error: "No pudimos configurar tu PIN. Intenta de nuevo." };
   }
-  if (!data) {
+
+  // 0043 devuelve json; antes de 0043, text (qr_token) o null (código malo).
+  const res = (typeof data === "string" || data == null
+    ? data ? { ok: true, qr_token: data } : { ok: false, error: "codigo_incorrecto" }
+    : data) as
+    | { ok: true; qr_token: string }
+    | { ok: false; error: string; restantes?: number };
+
+  if (!res.ok) {
+    if (res.error === "codigo_vencido") return { error: VENCIDO };
+    if (res.error === "no_encontrado") return { error: "No encontramos una cuenta con ese teléfono." };
+    const r = res.restantes;
     return {
-      error: codigo
+      error: r == null
         ? "Código de activación incorrecto."
-        : "Escribe el código de activación de 6 dígitos que te dio la barbería.",
+        : `Código de activación incorrecto. Te queda${r === 1 ? "" : "n"} ${r} intento${r === 1 ? "" : "s"}.`,
     };
   }
 
-  await setQrToken(data as string);
+  await setQrToken(res.qr_token);
   redirect("/tarjeta");
 }
 

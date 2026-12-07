@@ -275,31 +275,23 @@ export interface ActionResult {
   error?: string;
 }
 
-/** Reset del PIN del cliente (dueño/admin). El cliente crea uno nuevo al ingresar. */
+/** Código de activación para que el cliente cree o restablezca su PIN. */
 export async function resetPinCliente(clienteId: string): Promise<ActionResult & { codigo?: string }> {
   const staff = await getStaff();
   if (!staff) return { ok: false, error: "No autorizado." };
   const sb = await createClient();
 
-  // 0038: genera un código de activación (y deja la cuenta sin PIN). El
-  // cliente lo necesita para crear su PIN: sin él, cualquiera con el
-  // teléfono podía reclamar una cuenta sin PIN. La DB decide permisos
-  // (cuenta sin PIN: cualquier staff; con PIN: solo admin/dueño).
+  // 0038/0043: genera un código de activación de un solo uso (30 min). El PIN
+  // actual sigue sirviendo hasta que el cliente cree el nuevo con el código.
+  // La DB decide permisos (cuenta sin PIN: cualquier staff; con PIN: solo
+  // admin/dueño). Sin plan B a reset_cliente_pin: dejaba la cuenta sin PIN y
+  // sin código, reclamable por cualquiera con el teléfono en bases sin 0038.
   const { data, error } = await sb.rpc("generar_codigo_pin", { p_cliente_id: clienteId });
-  if (!error) {
-    revalidatePath(`/admin/clientes/${clienteId}`);
-    return { ok: true, codigo: data as string };
-  }
-  if (error.code !== "PGRST202") {
+  if (error) {
     return { ok: false, error: error.code === "42501" ? "Solo un admin puede reiniciar el PIN de esta cuenta." : "No se pudo generar el código." };
   }
-
-  // Base sin 0038: reset clásico (solo admin/dueño).
-  if (staff.rol !== "dueno" && staff.rol !== "admin") return { ok: false, error: "No autorizado." };
-  const { error: errReset } = await sb.rpc("reset_cliente_pin", { p_cliente_id: clienteId });
-  if (errReset) return { ok: false, error: "No se pudo reiniciar el PIN." };
   revalidatePath(`/admin/clientes/${clienteId}`);
-  return { ok: true };
+  return { ok: true, codigo: data as string };
 }
 
 /** Cierra las sesiones del cliente en todos sus teléfonos (dueño/admin): rota

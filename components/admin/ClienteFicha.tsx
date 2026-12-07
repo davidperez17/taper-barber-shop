@@ -127,7 +127,7 @@ export function ClienteFicha({ ficha, puedeResetPin, puedeGestionar }: { ficha: 
           <p className="text-[13px] font-medium text-muted">Código de activación</p>
           <p className="mt-1 font-display text-3xl font-extrabold tracking-[0.2em] tabular-nums text-accent">{codigoPin}</p>
           <p className="mt-1 text-xs text-muted">
-            Dáselo a {ficha.cliente.nombre.split(" ")[0]} en persona. Lo usa en “Ingresar” para crear su PIN. Vence en 30 min.
+            Dáselo a {ficha.cliente.nombre.split(" ")[0]} en persona. Lo usa en “Ingresar” → “Ya tengo mi código” para crear su PIN. Vence en 30 min.
           </p>
         </div>
       )}
@@ -139,7 +139,7 @@ export function ClienteFicha({ ficha, puedeResetPin, puedeGestionar }: { ficha: 
           message={
             sinPin
               ? `Verás un código de 6 dígitos para que ${ficha.cliente.nombre} cree su PIN. Dáselo solo a la persona en el mostrador.`
-              : `El PIN actual de ${ficha.cliente.nombre} deja de servir. Verás un código para que cree uno nuevo.`
+              : `Verás un código para que ${ficha.cliente.nombre} cree un PIN nuevo. Su PIN actual sirve hasta que lo haga; al crearlo se cierran sus sesiones en otros teléfonos.`
           }
           confirmLabel={sinPin ? "Generar código" : "Sí, reiniciar"}
           pending={pinPend}
