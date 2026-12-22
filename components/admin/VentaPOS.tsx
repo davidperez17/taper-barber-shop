@@ -46,7 +46,9 @@ export function VentaPOS({ cliente, loyaltyRaw, servicios, productos, barberos, 
   const [cuponError, setCuponError] = useState<string | null>(null);
   const [cuponPending, setCuponPending] = useState(false);
   const [premioId, setPremioId] = useState<string | null>(null);
-  const [entregados, setEntregados] = useState<string[]>([]);
+  // El premio completo y no solo su id: al entregarlo, el servidor ya no lo manda
+  // en `premios` y aquí debe seguir a la vista como "Entregado".
+  const [entregados, setEntregados] = useState<PremioPendiente[]>([]);
   const [entregando, setEntregando] = useState<string | null>(null);
   const [premioError, setPremioError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -158,6 +160,7 @@ export function VentaPOS({ cliente, loyaltyRaw, servicios, productos, barberos, 
 
   // Premio de la ruleta: descuenta UN corte de cabello, el más barato del carrito (espejo
   // de record_venta_premio). No se combina con cupón ni con el corte de la tarjeta.
+  const listaPremios = [...premios, ...entregados.filter((e) => !premios.some((p) => p.id === e.id))];
   const premio = premios.find((p) => p.id === premioId) ?? null;
   const cortePremio = premio
     ? servicios
@@ -187,7 +190,7 @@ export function VentaPOS({ cliente, loyaltyRaw, servicios, productos, barberos, 
     setPremioError(null);
     try {
       const res = await entregarPremio(p.id, cliente.id, sucursalId);
-      if (res.ok) setEntregados((l) => [...l, p.id]);
+      if (res.ok) setEntregados((l) => [...l, p]);
       else setPremioError(res.error ?? "No se pudo entregar el premio.");
     } catch {
       setPremioError("Necesitas conexión para entregar el premio.");
@@ -351,13 +354,13 @@ export function VentaPOS({ cliente, loyaltyRaw, servicios, productos, barberos, 
         </p>
       )}
 
-      {premios.length > 0 && (
+      {listaPremios.length > 0 && (
         <section className="mt-3 rounded-xl border border-accent/40 bg-accent-dim px-3.5 py-1">
           <h2 className="pt-2.5 font-display text-lg font-bold text-ink">Premios de la ruleta</h2>
           <ul className="divide-y divide-line">
-            {premios.map((p) => {
+            {listaPremios.map((p) => {
               const usando = premioId === p.id;
-              const entregado = entregados.includes(p.id);
+              const entregado = entregados.some((e) => e.id === p.id);
               const aviso = !usando
                 ? null
                 : premioFueraHorario
