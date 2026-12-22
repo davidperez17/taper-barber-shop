@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Isotipo } from "@/components/Isotipo";
 import { Button } from "@/components/ui/Button";
-import type { Premio, PremioIcono } from "@/lib/ruleta";
+import { ULTIMO_DIA, type Premio, type PremioIcono } from "@/lib/ruleta";
 import {
   prepararSonidos,
   setSilenciado,
@@ -259,8 +259,8 @@ export function Ruleta({ gajos, giros, yaGiro, sonidos, onGirar, onResultado }: 
             : girando
               ? "Suerte."
               : giros > 0
-                ? `Tienes ${giros} ${giros === 1 ? "giro" : "giros"}.`
-                : yaGiro ? "Gracias por jugar." : "Tu giro llega con tu próxima visita pagada."}
+                ? `Tienes ${giros} ${giros === 1 ? "giro. Úsalo" : "giros. Úsalos"} hasta el ${ULTIMO_DIA}.`
+                : yaGiro ? "Gracias por jugar." : `Tu giro llega con tu próxima visita pagada, hasta el ${ULTIMO_DIA}.`}
         </p>
       </div>
     </div>

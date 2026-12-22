@@ -15,6 +15,7 @@ import { VentaLive } from "@/components/cliente/VentaLive";
 import { canalCliente } from "@/lib/realtime";
 import { QrOfflineCache } from "@/components/cliente/QrOfflineCache";
 import { getRuleta } from "@/lib/queries/ruleta";
+import { ULTIMO_DIA } from "@/lib/ruleta";
 import { getBandeja } from "@/lib/queries/notificaciones";
 import { faseHalloween, renovacionVigente, RENOVACION_SUCURSAL } from "@/lib/promo";
 import { HalloweenBanner } from "@/components/cliente/HalloweenPromo";
@@ -106,10 +107,10 @@ export default async function TarjetaPage() {
               </span>
               <span className={`mt-0.5 block text-[13px] ${ruleta.giros > 0 ? "" : "text-muted"}`}>
                 {ruleta.giros > 0
-                  ? "Tienes un solo giro"
+                  ? `Tienes un solo giro, hasta el ${ULTIMO_DIA}`
                   : ruleta.ganados.length > 0
                     ? `${ruleta.ganados.length} ${ruleta.ganados.length === 1 ? "premio" : "premios"} por canjear`
-                    : "Tu giro llega con tu próxima visita pagada"}
+                    : `Tu giro llega con tu próxima visita pagada, hasta el ${ULTIMO_DIA}`}
               </span>
             </span>
             <svg viewBox="0 0 24 24" aria-hidden className="size-6 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

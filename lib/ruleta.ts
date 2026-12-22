@@ -84,6 +84,9 @@ export function fmtCanje(desde: string | null | undefined, vence: string): strin
 
 export const VIGENCIA_DIAS = 15;
 
+/** Último día para girar. Solo texto: el cierre real es ruleta_config.termina_en (0047). Cambiar los dos. */
+export const ULTIMO_DIA = "13 de enero";
+
 const MASCARILLA: Premio = { id: "mascarilla", titulo: "MASCARILLA", detalle: "gratis", nombre: "Mascarilla gratis", icono: "mascarilla", prob: 40 };
 const PEINE: Premio = { id: "peine", titulo: "PEINE", detalle: "de regalo", nombre: "Peine de regalo", icono: "peine", prob: 15 };
 const CORTE: Premio = { id: "corte", titulo: "CORTE", detalle: "gratis", nombre: "Corte gratis", icono: "corte", prob: 10, mayor: true, soloCabello: true };
