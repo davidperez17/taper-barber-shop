@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { fmtCanje, GAJOS, PREMIOS, type Premio, type PremioGuardado, type PremioProb, type ResultadoGiro } from "@/lib/ruleta";
+import { fmtCanje, GAJOS, PREMIOS, probEnPalabras, type Premio, type PremioGuardado, type PremioProb, type ResultadoGiro } from "@/lib/ruleta";
 import { PremioGanado } from "./PremioGanado";
 import { ICONOS_PREMIO, Ruleta } from "./Ruleta";
 
@@ -86,12 +86,12 @@ export function RuletaPantalla({ giros, yaGiro, probabilidades, ganados, girar, 
       </section>}
 
       <details className="mt-6 border-t border-line pt-4 text-sm text-muted">
-        <summary className="cursor-pointer py-1 font-medium text-ink">Probabilidades de cada premio</summary>
+        <summary className="cursor-pointer py-1 font-medium text-ink">Qué tan probable es cada premio</summary>
         <ul className="mt-2 space-y-1.5">
           {[...probabilidades].sort((a, b) => b.prob - a.prob).map((p) => (
             <li key={p.id} className="flex justify-between">
               <span>{p.nombre}</span>
-              <span className="tabular-nums">{Number(p.prob)}%</span>
+              <span>{probEnPalabras(Number(p.prob))}</span>
             </li>
           ))}
         </ul>
