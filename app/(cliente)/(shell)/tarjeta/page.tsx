@@ -14,6 +14,7 @@ import { ActualizarApp } from "@/components/ActualizarApp";
 import { VentaLive } from "@/components/cliente/VentaLive";
 import { canalCliente } from "@/lib/realtime";
 import { QrOfflineCache } from "@/components/cliente/QrOfflineCache";
+import { getRuleta } from "@/lib/queries/ruleta";
 import { getBandeja } from "@/lib/queries/notificaciones";
 import { faseHalloween, renovacionVigente, RENOVACION_SUCURSAL } from "@/lib/promo";
 import { HalloweenBanner } from "@/components/cliente/HalloweenPromo";
@@ -50,7 +51,8 @@ export default async function TarjetaPage() {
 
   // QR rotativo (0040): sin red, la tarjeta avisa y /offline muestra el número.
   const token = await getQrToken();
-  const qrInicial = (token && (await qrVigente(token))) || { svg: "", venceEn: 0 };
+  const [qr, ruleta] = token ? await Promise.all([qrVigente(token), getRuleta(token)]) : [null, null];
+  const qrInicial = qr || { svg: "", venceEn: 0 };
 
   return (
     <div className="px-5 pb-6 pt-14">
@@ -92,7 +94,29 @@ export default async function TarjetaPage() {
       {renovacion && <RenovacionBanner />}
 
       {/* Quick actions */}
-      <div className="mt-6">
+      <div className="mt-6 space-y-3">
+        {ruleta && (
+          <Link
+            href="/ruleta"
+            className={`flex items-center justify-between rounded-xl p-4 ${ruleta.giros > 0 ? "bg-accent text-accent-ink" : "border border-line bg-elevated text-ink"}`}
+          >
+            <span>
+              <span className="block font-display text-[19px] font-bold leading-tight">
+                {ruleta.giros > 0 ? "Gira la ruleta" : "Ruleta de premios"}
+              </span>
+              <span className={`mt-0.5 block text-[13px] ${ruleta.giros > 0 ? "" : "text-muted"}`}>
+                {ruleta.giros > 0
+                  ? `Tienes ${ruleta.giros} ${ruleta.giros === 1 ? "giro" : "giros"}`
+                  : ruleta.ganados.length > 0
+                    ? `${ruleta.ganados.length} ${ruleta.ganados.length === 1 ? "premio" : "premios"} por canjear`
+                    : "Ganas un giro con cada visita pagada"}
+              </span>
+            </span>
+            <svg viewBox="0 0 24 24" aria-hidden className="size-6 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </Link>
+        )}
         <Link href="/stats" className="flex flex-col rounded-xl border border-line bg-elevated p-4">
           <span className="mb-3.5 text-accent"><IconStats /></span>
           <span className="font-display text-[17px] font-semibold text-ink">Mis Stats</span>

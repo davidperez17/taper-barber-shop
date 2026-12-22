@@ -115,6 +115,8 @@ export interface VentaInput {
   canjear: boolean;
   items: VentaItemInput[];
   cuponId?: string | null;
+  // Premio de la ruleta que descuenta un corte (0044). Excluye cupón y canje.
+  premioId?: string | null;
   // Idempotencia (0034): UUID generado en el POS por venta. Un reintento
   // (red caída, cola offline en dos pestañas) devuelve la venta ya guardada.
   clientId?: string;
@@ -146,9 +148,17 @@ export async function recordVenta(input: VentaInput): Promise<VentaResult> {
   if (input.creadoEn) params.p_creado_en = input.creadoEn;
 
   const recompensasAntes = await recompensasDisponibles(sb, input.clienteId, sucursalId);
-  let { data, error } = await sb.rpc("record_venta", params);
+  if (input.premioId) {
+    if (input.canjear || input.cuponId) {
+      return { ok: false, error: "El premio de la ruleta no se combina con cupón ni con el corte de la tarjeta." };
+    }
+    delete params.p_canjear;
+    delete params.p_cupon_id;
+    params.p_giro_id = input.premioId;
+  }
+  let { data, error } = await sb.rpc(input.premioId ? "record_venta_premio" : "record_venta", params);
   // Base sin 0034 aún: PostgREST no encuentra la firma con los params nuevos.
-  if (error?.code === "PGRST202" && (params.p_client_id || params.p_creado_en)) {
+  if (!input.premioId && error?.code === "PGRST202" && (params.p_client_id || params.p_creado_en)) {
     delete params.p_client_id;
     delete params.p_creado_en;
     ({ data, error } = await sb.rpc("record_venta", params));
@@ -156,7 +166,7 @@ export async function recordVenta(input: VentaInput): Promise<VentaResult> {
 
   if (error) {
     // Los candados de canje (record_venta) rebotan con P0001.
-    if (input.canjear && /fuera de horario/i.test(error.message)) {
+    if ((input.canjear || input.premioId) && /fuera de horario/i.test(error.message)) {
       return { ok: false, error: `El canje del corte gratis solo está disponible ${CANJE_HORARIO}.` };
     }
     if (input.canjear && /recompensa disponible/i.test(error.message)) {
@@ -205,6 +215,20 @@ async function avisarStockBajo(
     .filter((p) => p.controla_stock && p.stock <= p.stock_min)
     .map((p) => p.nombre as string);
   await pushStockBajoStaff(bajos);
+}
+
+/** Marca como entregado un regalo de la ruleta (mascarilla, peine). */
+export async function entregarPremio(premioId: string, clienteId: string, sucursalId: string | null): Promise<ActionResult> {
+  const sb = await createClient();
+  const { error } = await sb.rpc("ruleta_entregar", {
+    p_giro_id: premioId,
+    p_cliente_id: clienteId,
+    p_sucursal_id: sucursalId,
+  });
+  // 22023 = motivo ya legible (vencido, ya canjeado, otra sucursal).
+  if (error) return { ok: false, error: error.code === "22023" ? error.message : "No se pudo entregar el premio." };
+  after(() => broadcastVenta(clienteId));
+  return { ok: true };
 }
 
 // ── Cupones: validación (preview en el POS) ─────────────────────
