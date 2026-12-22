@@ -74,6 +74,15 @@ export interface PremioPendiente {
   disponible?: boolean;
 }
 
+/** La probabilidad (%) en palabras; sale del valor vigente en la base. */
+export function probEnPalabras(prob: number): string {
+  if (prob <= 0) return "Agotado por ahora"; // llegó a su tope o ya no se sortea
+  if (prob >= 30) return "Alta";
+  if (prob >= 18) return "Media";
+  if (prob >= 12) return "Baja";
+  return "Muy baja";
+}
+
 export function fmtVence(iso: string): string {
   return new Date(iso).toLocaleDateString("es-GT", { day: "numeric", month: "long", timeZone: "America/Guatemala" });
 }
