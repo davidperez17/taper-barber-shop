@@ -227,6 +227,8 @@ export async function entregarPremio(premioId: string, clienteId: string, sucurs
   });
   // 22023 = motivo ya legible (vencido, ya canjeado, otra sucursal).
   if (error) return { ok: false, error: error.code === "22023" ? error.message : "No se pudo entregar el premio." };
+  // Sin esto, volver a la venta en menos de 30 s ofrecía entregarlo otra vez.
+  revalidatePath("/admin", "layout");
   after(() => broadcastVenta(clienteId));
   return { ok: true };
 }
