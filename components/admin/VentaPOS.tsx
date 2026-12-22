@@ -159,10 +159,11 @@ export function VentaPOS({ cliente, loyaltyRaw, servicios, productos, barberos, 
   const cuponVigente = cupon && cupon.subtotal === total ? cupon : null;
 
   // Premio de la ruleta: descuenta UN corte de cabello, el más barato del carrito (espejo
-  // de record_venta_premio). No se combina con cupón ni con el corte de la tarjeta.
+  // de record_venta_premio). No se combina con cupón, con el corte de la tarjeta ni con barba.
   const listaPremios = [...premios, ...entregados.filter((e) => !premios.some((p) => p.id === e.id))];
   const premio = premios.find((p) => p.id === premioId) ?? null;
-  const cortePremio = premio
+  const premioConBarba = premio !== null && servicios.some((s) => /barba/i.test(s.nombre) && (serv[s.id] ?? 0) > 0);
+  const cortePremio = premio && !premioConBarba
     ? servicios
         .filter((s) => s.ruleta_corte && Number(s.precio) > 0 && (serv[s.id] ?? 0) > 0)
         .sort((a, b) => Number(a.precio) - Number(b.precio))[0]
@@ -365,15 +366,17 @@ export function VentaPOS({ cliente, loyaltyRaw, servicios, productos, barberos, 
                 ? null
                 : premioFueraHorario
                   ? `Solo se canjea ${CANJE_HORARIO}.`
-                  : !cortePremio
-                    ? "Agrega un corte de cabello para aplicarlo."
-                    : null;
+                  : premioConBarba
+                    ? "No aplica si la venta lleva barba. Quítala para usar el premio."
+                    : !cortePremio
+                      ? "Agrega un corte de cabello para aplicarlo."
+                      : null;
               return (
                 <li key={p.id} className="flex items-center gap-3 py-2.5">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-ink">{p.nombre}</p>
                     <p className="text-[13px] text-muted">
-                      {p.tipo === "descuento_corte" ? "Solo corte de cabello · " : ""}{fmtCanje(p.canje_desde, p.vence_en)}
+                      {p.tipo === "descuento_corte" ? "Solo corte de cabello, sin barba · " : ""}{fmtCanje(p.canje_desde, p.vence_en)}
                     </p>
                     {aviso && <p className="text-[13px] text-warning">{aviso}</p>}
                   </div>

@@ -75,7 +75,7 @@ export function PremioGanado({ premio, vigencia, onClose }: { premio: Premio; vi
         >
           <p className="text-[15px] font-medium leading-snug">Muestra tu QR de siempre en caja y pide tu premio.</p>
           <p className="mt-2 text-[14px] font-semibold">{vigencia}</p>
-          {premio.soloCabello && <p className="mt-1 text-[13px]">Válido solo en corte de cabello.</p>}
+          {premio.soloCabello && <p className="mt-1 text-[13px]">Válido solo en corte de cabello, sin barba.</p>}
           {premio.nivel === 3 && <p className="mt-1 text-[13px]">Horario: {CANJE_HORARIO}.</p>}
         </div>
       </div>
