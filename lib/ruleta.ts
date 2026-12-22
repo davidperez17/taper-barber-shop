@@ -3,6 +3,9 @@
 
 export type PremioIcono = "mascarilla" | "peine" | "corte" | "descuento" | "otra";
 
+/** Cuánto se festeja: 0 nada, 1 regalo, 2 descuento, 3 premio mayor. */
+export type NivelPremio = 0 | 1 | 2 | 3;
+
 export interface Premio {
   id: string;
   /** Línea grande del gajo (máx. ~10 letras). */
@@ -14,12 +17,10 @@ export interface Premio {
   icono: PremioIcono;
   /** Solo para el prototipo: la app muestra la probabilidad que manda la base. */
   prob: number;
-  /** Premio mayor: gajo dorado y confetti. */
-  mayor?: boolean;
+  /** 0 = no gana nada: sin vale, sin sonido de premio y no se guarda. El festejo crece con el valor; el 3 además lleva gajo dorado y su propio sonido. */
+  nivel: NivelPremio;
   /** Solo vale para un corte de cabello, sin barba. */
   soloCabello?: boolean;
-  /** No gana nada: sin vale, sin sonido de premio y no se guarda. */
-  sinPremio?: boolean;
 }
 
 /** Probabilidad vigente de un premio, para publicarla. */
@@ -87,11 +88,11 @@ export const VIGENCIA_DIAS = 15;
 /** Último día para girar. Solo texto: el cierre real es ruleta_config.termina_en (0047). Cambiar los dos. */
 export const ULTIMO_DIA = "13 de enero";
 
-const MASCARILLA: Premio = { id: "mascarilla", titulo: "MASCARILLA", detalle: "gratis", nombre: "Mascarilla gratis", icono: "mascarilla", prob: 40 };
-const PEINE: Premio = { id: "peine", titulo: "PEINE", detalle: "de regalo", nombre: "Peine de regalo", icono: "peine", prob: 15 };
-const CORTE: Premio = { id: "corte", titulo: "CORTE", detalle: "gratis", nombre: "Corte gratis", icono: "corte", prob: 10, mayor: true, soloCabello: true };
-const DESCUENTO: Premio = { id: "desc35", titulo: "35%", detalle: "descuento", nombre: "35% de descuento", icono: "descuento", prob: 15, soloCabello: true };
-const OTRO_ANIO: Premio = { id: "otro-anio", titulo: "NI MODO", detalle: "el otro año", nombre: "Inténtalo el otro año", icono: "otra", prob: 20, sinPremio: true };
+const MASCARILLA: Premio = { id: "mascarilla", titulo: "MASCARILLA", detalle: "gratis", nombre: "Mascarilla gratis", icono: "mascarilla", nivel: 1, prob: 40 };
+const PEINE: Premio = { id: "peine", titulo: "PEINE", detalle: "de regalo", nombre: "Peine de regalo", icono: "peine", nivel: 1, prob: 15 };
+const CORTE: Premio = { id: "corte", titulo: "CORTE", detalle: "gratis", nombre: "Corte gratis", icono: "corte", nivel: 3, prob: 10, soloCabello: true };
+const DESCUENTO: Premio = { id: "desc35", titulo: "35%", detalle: "descuento", nombre: "35% de descuento", icono: "descuento", nivel: 2, prob: 15, soloCabello: true };
+const OTRO_ANIO: Premio = { id: "otro-anio", titulo: "NI MODO", detalle: "el otro año", nombre: "Inténtalo el otro año", icono: "otra", nivel: 0, prob: 20 };
 
 export const PREMIOS: Premio[] = [MASCARILLA, OTRO_ANIO, PEINE, DESCUENTO, CORTE];
 

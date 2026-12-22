@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { RuletaEntrada } from "@/components/cliente/RuletaEntrada";
 import { RuletaPantalla } from "@/components/cliente/RuletaPantalla";
 import { PREMIOS, VIGENCIA_DIAS, type PremioGuardado, type ResultadoGiro } from "@/lib/ruleta";
 
@@ -13,6 +14,7 @@ function sortear() {
 export function RuletaPrototipo() {
   const [giros, setGiros] = useState(1);
   const [forzado, setForzado] = useState("");
+  const [entrada, setEntrada] = useState(0);
   const [ganados, setGanados] = useState<PremioGuardado[]>([]);
 
   async function girar(): Promise<ResultadoGiro> {
@@ -22,7 +24,7 @@ export function RuletaPrototipo() {
     const canjeDesde = enEnero ? "2027-01-01T06:00:00Z" : null;
     const venceEn = enEnero ? "2027-02-01T05:59:59Z" : new Date(Date.now() + VIGENCIA_DIAS * 86_400_000).toISOString();
     setGiros((g) => g - 1);
-    if (!premio.sinPremio) {
+    if (premio.nivel > 0) {
       setGanados((l) => [{ id, premio_id: premio.id, nombre: premio.nombre, canje_desde: canjeDesde, vence_en: venceEn, sucursal: null }, ...l]);
     }
     return { id, premioId: premio.id, canjeDesde, venceEn, giros: giros - 1 };
@@ -46,7 +48,20 @@ export function RuletaPrototipo() {
         <button onClick={() => setGiros(1)} className="rounded-md bg-surface px-3 py-1.5 font-medium text-ink">
           Reiniciar giro
         </button>
+        <button
+          onClick={() => {
+            sessionStorage.removeItem("taper_ruleta_entrada");
+            setGiros(1);
+            setEntrada((n) => n + 1);
+          }}
+          className="rounded-md bg-surface px-3 py-1.5 font-medium text-ink"
+        >
+          Simular entrada a la app
+        </button>
       </div>
+      {entrada > 0 && (
+        <RuletaEntrada key={entrada} estado={{ giros, ya_giro: giros < 1, vigencia_dias: VIGENCIA_DIAS, premios: PREMIOS, ganados }} accion={girar} />
+      )}
     </main>
   );
 }
