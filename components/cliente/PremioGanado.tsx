@@ -17,7 +17,7 @@ const CONFETTI: ConfettiPiece[] = Array.from({ length: 24 }, (_, i) => ({
 }));
 
 /** Resultado cuando la ruleta se detiene: el vale, o la broma si no ganó. */
-export function PremioGanado({ premio, vence, onClose }: { premio: Premio; vence: string; onClose: () => void }) {
+export function PremioGanado({ premio, vigencia, onClose }: { premio: Premio; vigencia: string; onClose: () => void }) {
   const ref = useModalA11y(onClose);
   const [lluvia, setLluvia] = useState(!!premio.mayor);
 
@@ -85,8 +85,9 @@ export function PremioGanado({ premio, vence, onClose }: { premio: Premio; vence
           }}
         >
           <p className="text-[15px] font-medium leading-snug">Muestra tu QR de siempre en caja y pide tu premio.</p>
-          <p className="mt-2 text-[14px] font-semibold">Vence el {vence}</p>
-          {premio.mayor && <p className="mt-1 text-[13px]">Se canjea {CANJE_HORARIO}.</p>}
+          <p className="mt-2 text-[14px] font-semibold">{vigencia}</p>
+          {premio.soloCabello && <p className="mt-1 text-[13px]">Válido solo en corte de cabello.</p>}
+          {premio.mayor && <p className="mt-1 text-[13px]">Horario: {CANJE_HORARIO}.</p>}
         </div>
       </div>
 

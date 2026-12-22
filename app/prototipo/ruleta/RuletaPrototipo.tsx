@@ -18,12 +18,14 @@ export function RuletaPrototipo() {
   async function girar(): Promise<ResultadoGiro> {
     const premio = PREMIOS.find((p) => p.id === forzado) ?? sortear();
     const id = crypto.randomUUID();
-    const venceEn = new Date(Date.now() + VIGENCIA_DIAS * 86_400_000).toISOString();
+    const enEnero = premio.id === "corte"; // 0046: solo del 1 al 31 de enero de 2027
+    const canjeDesde = enEnero ? "2027-01-01T06:00:00Z" : null;
+    const venceEn = enEnero ? "2027-02-01T05:59:59Z" : new Date(Date.now() + VIGENCIA_DIAS * 86_400_000).toISOString();
     setGiros((g) => g - 1);
     if (!premio.sinPremio) {
-      setGanados((l) => [{ id, premio_id: premio.id, nombre: premio.nombre, vence_en: venceEn, sucursal: null }, ...l]);
+      setGanados((l) => [{ id, premio_id: premio.id, nombre: premio.nombre, canje_desde: canjeDesde, vence_en: venceEn, sucursal: null }, ...l]);
     }
-    return { id, premioId: premio.id, venceEn, giros: giros - 1 };
+    return { id, premioId: premio.id, canjeDesde, venceEn, giros: giros - 1 };
   }
 
   return (

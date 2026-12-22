@@ -7,7 +7,7 @@ import type { Producto, Servicio } from "@/lib/types";
 const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 const base = { categoria: null, activo: true, imagen_url: null };
 const SERVICIOS: Servicio[] = [
-  { ...base, id: id(1), nombre: "Corte", precio: 80, puntos: 1, duracion_min: 30, orden: 1 },
+  { ...base, id: id(1), nombre: "Corte", precio: 80, puntos: 1, ruleta_corte: true, duracion_min: 30, orden: 1 },
   { ...base, id: id(2), nombre: "Corte y barba", precio: 120, puntos: 1, duracion_min: 45, orden: 2 },
 ];
 const PRODUCTOS: Producto[] = [
@@ -30,7 +30,7 @@ export default function Page() {
         premios={[
           { id: id(4), nombre: "Mascarilla gratis", tipo: "regalo", valor: null, vence_en: vence },
           { id: id(5), nombre: "35% de descuento", tipo: "descuento_corte", valor: 35, vence_en: vence },
-          { id: id(6), nombre: "Corte gratis", tipo: "descuento_corte", valor: 100, vence_en: vence },
+          { id: id(6), nombre: "Corte gratis", tipo: "descuento_corte", valor: 100, canje_desde: "2027-01-01T06:00:00Z", vence_en: "2027-02-01T05:59:59Z", disponible: new Date() >= new Date("2027-01-01T06:00:00Z") },
         ]}
       />
     </main>
