@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { fmtVence, GAJOS, PREMIOS, type Premio, type PremioGuardado, type PremioProb, type ResultadoGiro } from "@/lib/ruleta";
+import { fmtCanje, GAJOS, PREMIOS, type Premio, type PremioGuardado, type PremioProb, type ResultadoGiro } from "@/lib/ruleta";
 import { PremioGanado } from "./PremioGanado";
 import { ICONOS_PREMIO, Ruleta } from "./Ruleta";
 
@@ -29,7 +29,7 @@ export function RuletaPantalla({ giros, yaGiro, probabilidades, ganados, girar, 
   const [oculto, setOculto] = useState<string | null>(null);
   // Ref y no estado: Ruleta llama a `mostrar` con el cierre del render en que se tocó el botón.
   const enJuego = useRef<ResultadoGiro | null>(null);
-  const [abierto, setAbierto] = useState<{ premio: Premio; vence: string } | null>(null);
+  const [abierto, setAbierto] = useState<{ premio: Premio; vigencia: string } | null>(null);
 
   async function pedirGiro(): Promise<Premio> {
     const r = await girar();
@@ -41,7 +41,7 @@ export function RuletaPantalla({ giros, yaGiro, probabilidades, ganados, girar, 
   }
 
   function mostrar(premio: Premio) {
-    if (enJuego.current) setAbierto({ premio, vence: fmtVence(enJuego.current.venceEn) });
+    if (enJuego.current) setAbierto({ premio, vigencia: fmtCanje(enJuego.current.canjeDesde, enJuego.current.venceEn) });
     enJuego.current = null;
     setOculto(null);
     onResultado();
@@ -73,7 +73,7 @@ export function RuletaPantalla({ giros, yaGiro, probabilidades, ganados, girar, 
                 <div>
                   <p className="font-semibold text-ink">{g.nombre}</p>
                   <p className="text-[13px] text-muted">
-                    Vence el {fmtVence(g.vence_en)}
+                    {fmtCanje(g.canje_desde, g.vence_en)}
                     {g.sucursal && ` · ${g.sucursal}`}
                   </p>
                 </div>
@@ -95,7 +95,7 @@ export function RuletaPantalla({ giros, yaGiro, probabilidades, ganados, girar, 
         </ul>
       </details>
 
-      {abierto && <PremioGanado premio={abierto.premio} vence={abierto.vence} onClose={() => setAbierto(null)} />}
+      {abierto && <PremioGanado premio={abierto.premio} vigencia={abierto.vigencia} onClose={() => setAbierto(null)} />}
     </>
   );
 }

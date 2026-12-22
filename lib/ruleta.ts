@@ -16,6 +16,8 @@ export interface Premio {
   prob: number;
   /** Premio mayor: gajo dorado y confetti. */
   mayor?: boolean;
+  /** Solo vale para un corte de cabello, sin barba. */
+  soloCabello?: boolean;
   /** No gana nada: sin vale, sin sonido de premio y no se guarda. */
   sinPremio?: boolean;
 }
@@ -32,6 +34,8 @@ export interface PremioGuardado {
   id: string;
   premio_id: string;
   nombre: string;
+  /** Primer día de canje; null = desde que se gana. */
+  canje_desde?: string | null;
   vence_en: string;
   /** Dónde se canjea; null = cualquier sucursal. */
   sucursal: string | null;
@@ -50,6 +54,7 @@ export interface RuletaEstado {
 export interface ResultadoGiro {
   id: string;
   premioId: string;
+  canjeDesde?: string | null;
   venceEn: string;
   /** Giros que quedan. */
   giros: number;
@@ -62,19 +67,27 @@ export interface PremioPendiente {
   tipo: "regalo" | "descuento_corte";
   /** % sobre un corte; null en regalos. */
   valor: number | null;
+  canje_desde?: string | null;
   vence_en: string;
+  /** false = aún no llega su primer día de canje. */
+  disponible?: boolean;
 }
 
 export function fmtVence(iso: string): string {
   return new Date(iso).toLocaleDateString("es-GT", { day: "numeric", month: "long", timeZone: "America/Guatemala" });
 }
 
+/** "Vence el…" o, si tiene fecha de inicio, "Se canjea del… al…". */
+export function fmtCanje(desde: string | null | undefined, vence: string): string {
+  return desde ? `Se canjea del ${fmtVence(desde)} al ${fmtVence(vence)}` : `Vence el ${fmtVence(vence)}`;
+}
+
 export const VIGENCIA_DIAS = 15;
 
 const MASCARILLA: Premio = { id: "mascarilla", titulo: "MASCARILLA", detalle: "gratis", nombre: "Mascarilla gratis", icono: "mascarilla", prob: 40 };
 const PEINE: Premio = { id: "peine", titulo: "PEINE", detalle: "de regalo", nombre: "Peine de regalo", icono: "peine", prob: 15 };
-const CORTE: Premio = { id: "corte", titulo: "CORTE", detalle: "gratis", nombre: "Corte gratis", icono: "corte", prob: 10, mayor: true };
-const DESCUENTO: Premio = { id: "desc35", titulo: "35%", detalle: "descuento", nombre: "35% de descuento", icono: "descuento", prob: 15 };
+const CORTE: Premio = { id: "corte", titulo: "CORTE", detalle: "gratis", nombre: "Corte gratis", icono: "corte", prob: 10, mayor: true, soloCabello: true };
+const DESCUENTO: Premio = { id: "desc35", titulo: "35%", detalle: "descuento", nombre: "35% de descuento", icono: "descuento", prob: 15, soloCabello: true };
 const OTRO_ANIO: Premio = { id: "otro-anio", titulo: "NI MODO", detalle: "el otro año", nombre: "Inténtalo el otro año", icono: "otra", prob: 20, sinPremio: true };
 
 export const PREMIOS: Premio[] = [MASCARILLA, OTRO_ANIO, PEINE, DESCUENTO, CORTE];

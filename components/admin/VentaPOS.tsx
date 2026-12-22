@@ -8,7 +8,7 @@ import { computeLoyalty, memberId, TIER_LABEL, TIER_SURFACE, type LoyaltyRaw } f
 import { fmtDiaMes, fmtQ } from "@/lib/format";
 import { canjeAbierto, CANJE_HORARIO } from "@/lib/horario";
 import type { Servicio, Producto, Barbero } from "@/lib/types";
-import { fmtVence, type PremioPendiente } from "@/lib/ruleta";
+import { fmtCanje, type PremioPendiente } from "@/lib/ruleta";
 import { IconCheck } from "@/components/icons";
 import { Thumb } from "@/components/admin/Thumb";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
@@ -156,12 +156,12 @@ export function VentaPOS({ cliente, loyaltyRaw, servicios, productos, barberos, 
   // El cupón se validó contra un subtotal concreto: si el carrito cambió, ya no aplica.
   const cuponVigente = cupon && cupon.subtotal === total ? cupon : null;
 
-  // Premio de la ruleta: descuenta UN corte, el más barato del carrito (espejo
+  // Premio de la ruleta: descuenta UN corte de cabello, el más barato del carrito (espejo
   // de record_venta_premio). No se combina con cupón ni con el corte de la tarjeta.
   const premio = premios.find((p) => p.id === premioId) ?? null;
   const cortePremio = premio
     ? servicios
-        .filter((s) => s.puntos > 0 && Number(s.precio) > 0 && (serv[s.id] ?? 0) > 0)
+        .filter((s) => s.ruleta_corte && Number(s.precio) > 0 && (serv[s.id] ?? 0) > 0)
         .sort((a, b) => Number(a.precio) - Number(b.precio))[0]
     : undefined;
   const descuentoPremio =
@@ -363,14 +363,14 @@ export function VentaPOS({ cliente, loyaltyRaw, servicios, productos, barberos, 
                 : premioFueraHorario
                   ? `Solo se canjea ${CANJE_HORARIO}.`
                   : !cortePremio
-                    ? "Agrega un corte para aplicarlo."
+                    ? "Agrega un corte de cabello para aplicarlo."
                     : null;
               return (
                 <li key={p.id} className="flex items-center gap-3 py-2.5">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-ink">{p.nombre}</p>
                     <p className="text-[13px] text-muted">
-                      {p.tipo === "descuento_corte" ? "Aplica a un corte · " : ""}Vence el {fmtVence(p.vence_en)}
+                      {p.tipo === "descuento_corte" ? "Solo corte de cabello · " : ""}{fmtCanje(p.canje_desde, p.vence_en)}
                     </p>
                     {aviso && <p className="text-[13px] text-warning">{aviso}</p>}
                   </div>
@@ -388,9 +388,10 @@ export function VentaPOS({ cliente, loyaltyRaw, servicios, productos, barberos, 
                       type="button"
                       aria-pressed={usando}
                       onClick={() => elegirPremio(usando ? null : p.id)}
-                      className={`min-h-11 shrink-0 rounded-full border border-accent px-4 text-sm font-semibold ${usando ? "bg-accent text-accent-ink" : "text-accent"}`}
+                      disabled={p.disponible === false}
+                      className={`min-h-11 shrink-0 rounded-full border border-accent px-4 text-sm font-semibold disabled:border-line disabled:text-muted ${usando ? "bg-accent text-accent-ink" : "text-accent"}`}
                     >
-                      {usando ? "Quitar" : "Usar"}
+                      {p.disponible === false ? "Aún no" : usando ? "Quitar" : "Usar"}
                     </button>
                   )}
                 </li>

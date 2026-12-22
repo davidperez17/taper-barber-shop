@@ -174,8 +174,8 @@ export async function girarRuleta(): Promise<ResultadoGiro | null> {
   const sb = await createClient();
   const { data, error } = await sb.rpc("ruleta_girar", { p_qr_token: token });
   if (error || !data) return null;
-  const r = data as { id: string; premio_id: string; vence_en: string; giros: number };
-  return { id: r.id, premioId: r.premio_id, venceEn: r.vence_en, giros: r.giros };
+  const r = data as { id: string; premio_id: string; canje_desde?: string | null; vence_en: string; giros: number };
+  return { id: r.id, premioId: r.premio_id, canjeDesde: r.canje_desde, venceEn: r.vence_en, giros: r.giros };
 }
 
 /** endpoint: suscripción push de este teléfono, para que deje de ser de este cliente. */

@@ -103,6 +103,8 @@ export interface Servicio {
   duracion_min: number | null;
   /** Puntos de lealtad que otorga cada unidad vendida. 0 = no suma. */
   puntos: number;
+  /** Corte de cabello: acepta los premios de descuento de la ruleta (0046). */
+  ruleta_corte?: boolean;
   activo: boolean;
   orden: number;
   imagen_url: string | null;
