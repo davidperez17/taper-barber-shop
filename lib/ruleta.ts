@@ -40,6 +40,8 @@ export interface PremioGuardado {
 /** Respuesta de ruleta_estado. */
 export interface RuletaEstado {
   giros: number;
+  /** Ya usó su único giro (0045). */
+  ya_giro?: boolean;
   vigencia_dias: number;
   premios: PremioProb[];
   ganados: PremioGuardado[];

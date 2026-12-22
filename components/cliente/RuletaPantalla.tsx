@@ -15,6 +15,7 @@ const porId = (id: string) => PREMIOS.find((p) => p.id === id);
 
 interface Props {
   giros: number;
+  yaGiro: boolean;
   probabilidades: PremioProb[];
   ganados: PremioGuardado[];
   /** Hace el sorteo (en la app: el servidor). */
@@ -24,7 +25,7 @@ interface Props {
 }
 
 /** Pantalla completa de la ruleta: rueda, premios guardados y probabilidades. */
-export function RuletaPantalla({ giros, probabilidades, ganados, girar, onResultado }: Props) {
+export function RuletaPantalla({ giros, yaGiro, probabilidades, ganados, girar, onResultado }: Props) {
   const [oculto, setOculto] = useState<string | null>(null);
   // Ref y no estado: Ruleta llama a `mostrar` con el cierre del render en que se tocó el botón.
   const enJuego = useRef<ResultadoGiro | null>(null);
@@ -53,10 +54,10 @@ export function RuletaPantalla({ giros, probabilidades, ganados, girar, onResult
     <>
       <h1 className="text-center font-display text-[34px] font-extrabold leading-none text-ink">Gira y gana en Taper</h1>
       <p className="mx-auto mb-6 mt-2.5 max-w-[300px] text-center text-[15px] leading-snug text-muted">
-        Cada visita pagada te da un giro. Canjea tu premio en la barbería.
+        Tienes un solo giro. Canjea tu premio en la barbería.
       </p>
 
-      <Ruleta gajos={GAJOS} giros={giros} sonidos={SONIDOS} onGirar={pedirGiro} onResultado={mostrar} />
+      <Ruleta gajos={GAJOS} giros={giros} yaGiro={yaGiro} sonidos={SONIDOS} onGirar={pedirGiro} onResultado={mostrar} />
 
       <section className="mt-7">
         <h2 className="font-display text-[22px] font-bold text-ink">Mis premios</h2>

@@ -43,7 +43,7 @@ export function PremioGanado({ premio, vence, onClose }: { premio: Premio; vence
           {premio.nombre}
         </h2>
         <p className="mt-3 max-w-[280px] text-[15px] leading-snug text-muted">
-          Es broma. En tu próxima visita giras otra vez.
+          Esta vez no salió premio. Te esperamos en la barbería.
         </p>
         <Button onClick={onClose} className="mt-7 max-w-[320px] shrink-0">
           Ni modo

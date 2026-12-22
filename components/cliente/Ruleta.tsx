@@ -58,6 +58,8 @@ interface Props {
   /** Gajos en orden horario; un premio puede ocupar varios. */
   gajos: Premio[];
   giros: number;
+  /** Ya usó su único giro. */
+  yaGiro: boolean;
   sonidos: SonidosRuleta;
   /** Pide el resultado (en la versión real: al servidor). La ruleta solo lo
    *  muestra; nunca elige el premio. */
@@ -66,7 +68,7 @@ interface Props {
   onResultado: (premio: Premio) => void;
 }
 
-export function Ruleta({ gajos, giros, sonidos, onGirar, onResultado }: Props) {
+export function Ruleta({ gajos, giros, yaGiro, sonidos, onGirar, onResultado }: Props) {
   const rueda = useRef<HTMLDivElement>(null);
   const puntero = useRef<HTMLDivElement>(null);
   const angulo = useRef(0);
@@ -249,7 +251,7 @@ export function Ruleta({ gajos, giros, sonidos, onGirar, onResultado }: Props) {
 
       <div className="mt-7 w-full max-w-[340px]">
         <Button onClick={girar} disabled={girando || giros < 1}>
-          {girando ? "Girando…" : giros > 0 ? "Girar la ruleta" : "Sin giros por ahora"}
+          {girando ? "Girando…" : giros > 0 ? "Girar la ruleta" : yaGiro ? "Ya usaste tu giro" : "Aún no tienes giro"}
         </Button>
         <p role="status" className="mt-3 min-h-5 text-center text-[13px] text-muted">
           {error
@@ -258,7 +260,7 @@ export function Ruleta({ gajos, giros, sonidos, onGirar, onResultado }: Props) {
               ? "Suerte."
               : giros > 0
                 ? `Tienes ${giros} ${giros === 1 ? "giro" : "giros"}.`
-                : "Tu próximo giro llega con tu próxima visita."}
+                : yaGiro ? "Gracias por jugar." : "Tu giro llega con tu próxima visita pagada."}
         </p>
       </div>
     </div>

@@ -28,7 +28,7 @@ export function RuletaPrototipo() {
 
   return (
     <main className="mx-auto w-full max-w-[440px] overflow-hidden px-5 pb-10 pt-10">
-      <RuletaPantalla giros={giros} probabilidades={PREMIOS} ganados={ganados} girar={girar} onResultado={() => {}} />
+      <RuletaPantalla giros={giros} yaGiro={giros < 1} probabilidades={PREMIOS} ganados={ganados} girar={girar} onResultado={() => {}} />
 
       {/* Controles para revisar el prototipo: no van en la app */}
       <div className="mt-10 flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-line-strong p-4 text-sm text-muted">
@@ -41,8 +41,8 @@ export function RuletaPrototipo() {
             ))}
           </select>
         </label>
-        <button onClick={() => setGiros((g) => g + 1)} className="rounded-md bg-surface px-3 py-1.5 font-medium text-ink">
-          Dar otro giro
+        <button onClick={() => setGiros(1)} className="rounded-md bg-surface px-3 py-1.5 font-medium text-ink">
+          Reiniciar giro
         </button>
       </div>
     </main>

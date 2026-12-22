@@ -95,7 +95,7 @@ export default async function TarjetaPage() {
 
       {/* Quick actions */}
       <div className="mt-6 space-y-3">
-        {ruleta && (
+        {ruleta && !(ruleta.ya_giro && ruleta.ganados.length === 0) && (
           <Link
             href="/ruleta"
             className={`flex items-center justify-between rounded-xl p-4 ${ruleta.giros > 0 ? "bg-accent text-accent-ink" : "border border-line bg-elevated text-ink"}`}
@@ -106,10 +106,10 @@ export default async function TarjetaPage() {
               </span>
               <span className={`mt-0.5 block text-[13px] ${ruleta.giros > 0 ? "" : "text-muted"}`}>
                 {ruleta.giros > 0
-                  ? `Tienes ${ruleta.giros} ${ruleta.giros === 1 ? "giro" : "giros"}`
+                  ? "Tienes un solo giro"
                   : ruleta.ganados.length > 0
                     ? `${ruleta.ganados.length} ${ruleta.ganados.length === 1 ? "premio" : "premios"} por canjear`
-                    : "Ganas un giro con cada visita pagada"}
+                    : "Tu giro llega con tu próxima visita pagada"}
               </span>
             </span>
             <svg viewBox="0 0 24 24" aria-hidden className="size-6 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

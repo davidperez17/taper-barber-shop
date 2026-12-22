@@ -27,6 +27,7 @@ export function RuletaCliente({ estado }: { estado: RuletaEstado }) {
   return (
     <RuletaPantalla
       giros={giros}
+      yaGiro={giros < 1 && (estado.ya_giro === true || estado.giros > 0)}
       probabilidades={estado.premios}
       ganados={estado.ganados}
       girar={girar}
