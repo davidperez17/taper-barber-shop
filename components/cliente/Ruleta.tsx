@@ -18,11 +18,31 @@ const C = 200; // centro del viewBox 400×400
 const R = 178; // radio de los gajos
 const R_ARO = 197; // borde externo del aro de barbería
 const FRANJAS = 40;
-/** El giro: frena parejo de principio a fin para que se siga con la vista
- *  (máx. ~2 vueltas por segundo). Con movimiento reducido gira igual, porque es
- *  la función de la pantalla, pero lento y sin rebote. */
-const GIRO = { vueltas: 5, duracion: 7500, frenado: "cubic-bezier(0.333, 0.83, 0.667, 1)" };
+/** El giro va por fases: muy rápido, medio y un final lento para el suspenso.
+ *  Con movimiento reducido gira igual, porque es la función de la pantalla,
+ *  pero lento y sin rebote. */
+const GIRO = { vueltas: 11, duracion: 7300 };
 const GIRO_SUAVE = { vueltas: 2, duracion: 5000, frenado: "cubic-bezier(0.333, 0.667, 0.667, 1)" };
+const RAPIDO = 3.6; // vueltas por segundo
+const MEDIO = 1.5;
+const SEGUNDOS = 7;
+
+/** Vueltas por segundo en el segundo `t`. */
+function velocidad(t: number): number {
+  if (t < 1.5) return RAPIDO;
+  if (t < 2.4) return RAPIDO + ((MEDIO - RAPIDO) * (t - 1.5)) / 0.9;
+  if (t < 3.6) return MEDIO;
+  return MEDIO * (1 - (t - 3.6) / (SEGUNDOS - 3.6)) ** 1.5;
+}
+
+/** Avance del giro (0 a 1) en puntos parejos de tiempo: la suma de `velocidad`. */
+const AVANCE = (() => {
+  const pasos = 100;
+  const suma = [0];
+  for (let i = 0; i < pasos; i++) suma.push(suma[i] + velocidad(((i + 0.5) / pasos) * SEGUNDOS));
+  return suma.map((v) => v / suma[pasos]);
+})();
+const REBOTE = 0.04; // parte del tiempo en que toma impulso hacia atrás
 
 /** Al detenerse: cuánto se ve la rueda antes del vale, y cómo reacciona. */
 const PARADA: Record<NivelPremio, { pausa: number; vibra: number[]; brillo: number; crece: number; veces: number }> = {
@@ -111,17 +131,19 @@ export function Ruleta({ gajos, giros, yaGiro, sonidos, onGirar, onResultado }: 
     const destino = (((-indice * paso + desvio) % 360) + 360) % 360;
     const actual = ((inicio % 360) + 360) % 360;
     const suave = reducido();
-    const { vueltas, duracion, frenado } = suave ? GIRO_SUAVE : GIRO;
+    const { vueltas, duracion } = suave ? GIRO_SUAVE : GIRO;
     const final = inicio + vueltas * 360 + ((destino - actual + 360) % 360);
     angulo.current = final;
 
     const anim = el.animate(
       suave
-        ? [{ transform: `rotate(${inicio}deg)`, easing: frenado }, { transform: `rotate(${final}deg)` }]
+        ? [{ transform: `rotate(${inicio}deg)`, easing: GIRO_SUAVE.frenado }, { transform: `rotate(${final}deg)` }]
         : [
             { transform: `rotate(${inicio}deg)`, easing: "ease-out" },
-            { transform: `rotate(${inicio - 12}deg)`, offset: 0.05, easing: frenado },
-            { transform: `rotate(${final}deg)` },
+            ...AVANCE.map((a, i) => ({
+              transform: `rotate(${inicio - 12 + (final - inicio + 12) * a}deg)`,
+              offset: REBOTE + ((1 - REBOTE) * i) / (AVANCE.length - 1),
+            })),
           ],
       { duration: duracion },
     );
