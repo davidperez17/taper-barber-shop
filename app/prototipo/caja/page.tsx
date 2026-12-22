@@ -29,8 +29,8 @@ export default function Page() {
         sucursalId={id(7)}
         premios={[
           { id: id(4), nombre: "Mascarilla gratis", tipo: "regalo", valor: null, vence_en: vence },
-          { id: id(5), nombre: "35% de descuento", tipo: "descuento_corte", valor: 35, vence_en: vence },
-          { id: id(6), nombre: "Corte gratis", tipo: "descuento_corte", valor: 100, canje_desde: "2027-01-01T06:00:00Z", vence_en: "2027-02-01T05:59:59Z", disponible: new Date() >= new Date("2027-01-01T06:00:00Z") },
+          { id: id(5), nombre: "35% de descuento", tipo: "descuento_corte", valor: 35, canje_desde: "2027-01-06T06:00:00Z", vence_en: "2027-02-01T05:59:59Z", disponible: new Date() >= new Date("2027-01-06T06:00:00Z") },
+          { id: id(6), nombre: "Corte gratis", tipo: "descuento_corte", valor: 100, canje_desde: "2027-01-06T06:00:00Z", vence_en: "2027-02-01T05:59:59Z", disponible: new Date() >= new Date("2027-01-06T06:00:00Z") },
         ]}
       />
     </main>
