@@ -18,8 +18,11 @@ const C = 200; // centro del viewBox 400×400
 const R = 178; // radio de los gajos
 const R_ARO = 197; // borde externo del aro de barbería
 const FRANJAS = 40;
-const VUELTAS = 6;
-const DURACION = 5600;
+/** El giro: frena parejo de principio a fin para que se siga con la vista
+ *  (máx. ~2 vueltas por segundo). Con movimiento reducido gira igual, porque es
+ *  la función de la pantalla, pero lento y sin rebote. */
+const GIRO = { vueltas: 5, duracion: 7500, frenado: "cubic-bezier(0.333, 0.83, 0.667, 1)" };
+const GIRO_SUAVE = { vueltas: 2, duracion: 5000, frenado: "cubic-bezier(0.333, 0.667, 0.667, 1)" };
 
 /** Al detenerse: cuánto se ve la rueda antes del vale, y cómo reacciona. */
 const PARADA: Record<NivelPremio, { pausa: number; vibra: number[]; brillo: number; crece: number; veces: number }> = {
@@ -107,21 +110,20 @@ export function Ruleta({ gajos, giros, yaGiro, sonidos, onGirar, onResultado }: 
     const desvio = (Math.random() - 0.5) * paso * 0.6;
     const destino = (((-indice * paso + desvio) % 360) + 360) % 360;
     const actual = ((inicio % 360) + 360) % 360;
-    const final = inicio + VUELTAS * 360 + ((destino - actual + 360) % 360);
+    const suave = reducido();
+    const { vueltas, duracion, frenado } = suave ? GIRO_SUAVE : GIRO;
+    const final = inicio + vueltas * 360 + ((destino - actual + 360) % 360);
     angulo.current = final;
 
-    if (reducido()) {
-      el.style.transform = `rotate(${final}deg)`;
-      return;
-    }
-
     const anim = el.animate(
-      [
-        { transform: `rotate(${inicio}deg)`, easing: "ease-out" },
-        { transform: `rotate(${inicio - 12}deg)`, offset: 0.06, easing: "cubic-bezier(0.2, 0.7, 0.12, 1)" },
-        { transform: `rotate(${final}deg)` },
-      ],
-      { duration: DURACION },
+      suave
+        ? [{ transform: `rotate(${inicio}deg)`, easing: frenado }, { transform: `rotate(${final}deg)` }]
+        : [
+            { transform: `rotate(${inicio}deg)`, easing: "ease-out" },
+            { transform: `rotate(${inicio - 12}deg)`, offset: 0.05, easing: frenado },
+            { transform: `rotate(${final}deg)` },
+          ],
+      { duration: duracion },
     );
     el.style.transform = `rotate(${final}deg)`;
 
@@ -133,11 +135,13 @@ export function Ruleta({ gajos, giros, yaGiro, sonidos, onGirar, onResultado }: 
       const g = (Math.atan2(m.b, m.a) * 180) / Math.PI;
       const linea = Math.floor((g + 360 + paso / 2) / paso) % gajos.length;
       if (previo !== null && linea !== previo) {
-        puntero.current?.animate(
-          [{ transform: "rotate(-13deg)" }, { transform: "rotate(0deg)" }],
-          { duration: 170, easing: "ease-out" },
-        );
-        navigator.vibrate?.(6);
+        if (!suave) {
+          puntero.current?.animate(
+            [{ transform: "rotate(-13deg)" }, { transform: "rotate(0deg)" }],
+            { duration: 170, easing: "ease-out" },
+          );
+          navigator.vibrate?.(6);
+        }
         sonarTic(sonidos);
       }
       previo = linea;
