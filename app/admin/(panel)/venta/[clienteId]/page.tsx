@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getClienteParaVenta, getCatalogo } from "@/lib/queries/admin";
+import { getPremiosParaVenta } from "@/lib/queries/ruleta";
 import { getStaff } from "@/lib/queries/staff";
 import { getSucursalActiva } from "@/lib/sucursal";
 import { VentaPOS } from "@/components/admin/VentaPOS";
@@ -14,7 +15,11 @@ export default async function VentaPage({
   const staff = await getStaff();
   if (!staff) redirect("/admin/login");
   const sucursalId = await getSucursalActiva(staff);
-  const [dash, catalogo] = await Promise.all([getClienteParaVenta(clienteId, sucursalId), getCatalogo(sucursalId)]);
+  const [dash, catalogo, premios] = await Promise.all([
+    getClienteParaVenta(clienteId, sucursalId),
+    getCatalogo(sucursalId),
+    getPremiosParaVenta(clienteId, sucursalId),
+  ]);
   if (!dash) redirect("/admin");
 
   return (
@@ -27,6 +32,7 @@ export default async function VentaPage({
       defaultBarberoId={staff.barbero_id}
       canjeAbiertoInicial={canjeAbierto()}
       sucursalId={sucursalId}
+      premios={premios}
     />
   );
 }

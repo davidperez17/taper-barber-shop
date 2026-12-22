@@ -1,0 +1,50 @@
+"use client";
+
+import { useState } from "react";
+import { RuletaPantalla } from "@/components/cliente/RuletaPantalla";
+import { PREMIOS, VIGENCIA_DIAS, type PremioGuardado, type ResultadoGiro } from "@/lib/ruleta";
+
+function sortear() {
+  let n = Math.random() * PREMIOS.reduce((s, p) => s + p.prob, 0);
+  return PREMIOS.find((p) => (n -= p.prob) < 0) ?? PREMIOS[0];
+}
+
+/** La misma pantalla de la app con un sorteo simulado, para revisar el diseño. */
+export function RuletaPrototipo() {
+  const [giros, setGiros] = useState(1);
+  const [forzado, setForzado] = useState("");
+  const [ganados, setGanados] = useState<PremioGuardado[]>([]);
+
+  async function girar(): Promise<ResultadoGiro> {
+    const premio = PREMIOS.find((p) => p.id === forzado) ?? sortear();
+    const id = crypto.randomUUID();
+    const venceEn = new Date(Date.now() + VIGENCIA_DIAS * 86_400_000).toISOString();
+    setGiros((g) => g - 1);
+    if (!premio.sinPremio) {
+      setGanados((l) => [{ id, premio_id: premio.id, nombre: premio.nombre, vence_en: venceEn, sucursal: null }, ...l]);
+    }
+    return { id, premioId: premio.id, venceEn, giros: giros - 1 };
+  }
+
+  return (
+    <main className="mx-auto w-full max-w-[440px] overflow-hidden px-5 pb-10 pt-10">
+      <RuletaPantalla giros={giros} yaGiro={giros < 1} probabilidades={PREMIOS} ganados={ganados} girar={girar} onResultado={() => {}} />
+
+      {/* Controles para revisar el prototipo: no van en la app */}
+      <div className="mt-10 flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-line-strong p-4 text-sm text-muted">
+        <label className="flex items-center gap-2">
+          Solo prueba: cae en
+          <select value={forzado} onChange={(e) => setForzado(e.target.value)} className="rounded-md bg-surface px-2 py-1.5 text-ink">
+            <option value="">al azar</option>
+            {PREMIOS.map((p) => (
+              <option key={p.id} value={p.id}>{p.nombre}</option>
+            ))}
+          </select>
+        </label>
+        <button onClick={() => setGiros(1)} className="rounded-md bg-surface px-3 py-1.5 font-medium text-ink">
+          Reiniciar giro
+        </button>
+      </div>
+    </main>
+  );
+}

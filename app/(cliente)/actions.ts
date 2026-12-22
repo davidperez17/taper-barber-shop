@@ -7,6 +7,7 @@ import { setQrToken, clearQrToken, getQrToken } from "@/lib/session";
 import { pushNuevoClienteStaff } from "@/lib/push/eventos";
 import { qrVigente, type QrVigente } from "@/lib/qr";
 import type { ClienteInfo } from "@/lib/types";
+import type { ResultadoGiro } from "@/lib/ruleta";
 
 export interface FormState {
   error?: string;
@@ -164,6 +165,17 @@ export async function crearPin(
 export async function refrescarQr(): Promise<QrVigente | null> {
   const token = await getQrToken();
   return token ? qrVigente(token) : null;
+}
+
+/** Gasta un giro. El premio lo sortea la base (0044); null si no se pudo. */
+export async function girarRuleta(): Promise<ResultadoGiro | null> {
+  const token = await getQrToken();
+  if (!token) return null;
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("ruleta_girar", { p_qr_token: token });
+  if (error || !data) return null;
+  const r = data as { id: string; premio_id: string; vence_en: string; giros: number };
+  return { id: r.id, premioId: r.premio_id, venceEn: r.vence_en, giros: r.giros };
 }
 
 /** endpoint: suscripción push de este teléfono, para que deje de ser de este cliente. */

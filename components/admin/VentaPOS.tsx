@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { recordVenta, validarCupon, type VentaItemInput, type VentaInput } from "@/app/admin/actions";
+import { entregarPremio, recordVenta, validarCupon, type VentaItemInput, type VentaInput } from "@/app/admin/actions";
 import { enqueueVenta } from "@/lib/offline";
 import { computeLoyalty, memberId, TIER_LABEL, TIER_SURFACE, type LoyaltyRaw } from "@/lib/loyalty";
 import { fmtDiaMes, fmtQ } from "@/lib/format";
 import { canjeAbierto, CANJE_HORARIO } from "@/lib/horario";
 import type { Servicio, Producto, Barbero } from "@/lib/types";
+import { fmtVence, type PremioPendiente } from "@/lib/ruleta";
 import { IconCheck } from "@/components/icons";
 import { Thumb } from "@/components/admin/Thumb";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
@@ -21,11 +22,12 @@ interface Props {
   defaultBarberoId?: string | null; // barbero del staff logueado (auto-atribución)
   canjeAbiertoInicial: boolean; // ventana de canje calculada en el server (evita mismatch de hidratación)
   sucursalId: string | null; // sucursal activa al abrir el POS (se guarda con la venta offline)
+  premios: PremioPendiente[]; // premios de la ruleta por canjear en esta sucursal
 }
 
 type MetodoPago = "efectivo" | "tarjeta" | "transferencia";
 
-export function VentaPOS({ cliente, loyaltyRaw, servicios, productos, barberos, defaultBarberoId, canjeAbiertoInicial, sucursalId }: Props) {
+export function VentaPOS({ cliente, loyaltyRaw, servicios, productos, barberos, defaultBarberoId, canjeAbiertoInicial, sucursalId, premios }: Props) {
   const router = useRouter();
   const loyalty = computeLoyalty(loyaltyRaw);
 
@@ -43,6 +45,10 @@ export function VentaPOS({ cliente, loyaltyRaw, servicios, productos, barberos, 
   const [cupon, setCupon] = useState<{ cuponId: string; codigo: string; descuento: number; subtotal: number } | null>(null);
   const [cuponError, setCuponError] = useState<string | null>(null);
   const [cuponPending, setCuponPending] = useState(false);
+  const [premioId, setPremioId] = useState<string | null>(null);
+  const [entregados, setEntregados] = useState<string[]>([]);
+  const [entregando, setEntregando] = useState<string | null>(null);
+  const [premioError, setPremioError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<number | null>(null);
@@ -119,7 +125,6 @@ export function VentaPOS({ cliente, loyaltyRaw, servicios, productos, barberos, 
     const s = servicios.find((s) => s.puntos > 0 && (serv[s.id] ?? 0) > 0);
     return s ? s.puntos : 0;
   }, [canjear, hayServicioLealtadEnCarrito, serv, servicios]);
-  const puntosNetos = Math.max(0, puntosCarrito - puntosRecompensa);
 
   const { items, total } = useMemo(() => {
     const it: VentaItemInput[] = [];
@@ -150,8 +155,45 @@ export function VentaPOS({ cliente, loyaltyRaw, servicios, productos, barberos, 
 
   // El cupón se validó contra un subtotal concreto: si el carrito cambió, ya no aplica.
   const cuponVigente = cupon && cupon.subtotal === total ? cupon : null;
-  const descuento = cuponVigente?.descuento ?? 0;
+
+  // Premio de la ruleta: descuenta UN corte, el más barato del carrito (espejo
+  // de record_venta_premio). No se combina con cupón ni con el corte de la tarjeta.
+  const premio = premios.find((p) => p.id === premioId) ?? null;
+  const cortePremio = premio
+    ? servicios
+        .filter((s) => s.puntos > 0 && Number(s.precio) > 0 && (serv[s.id] ?? 0) > 0)
+        .sort((a, b) => Number(a.precio) - Number(b.precio))[0]
+    : undefined;
+  const descuentoPremio =
+    premio && cortePremio ? Math.round(Number(cortePremio.precio) * Number(premio.valor ?? 0)) / 100 : 0;
+  const descuento = premio ? descuentoPremio : (cuponVigente?.descuento ?? 0);
+  const premioGratis = Number(premio?.valor) === 100;
+  const premioFueraHorario = premioGratis && !canjeAbiertoAhora;
   const totalFinal = Math.max(0, total - descuento);
+
+  const puntosNetos = Math.max(0, puntosCarrito - puntosRecompensa - (premioGratis ? (cortePremio?.puntos ?? 0) : 0));
+
+  function elegirPremio(id: string | null) {
+    setPremioId(id);
+    setPremioError(null);
+    if (id) {
+      setCanjear(false);
+      quitarCupon();
+    }
+  }
+
+  async function entregar(p: PremioPendiente) {
+    setEntregando(p.id);
+    setPremioError(null);
+    try {
+      const res = await entregarPremio(p.id, cliente.id, sucursalId);
+      if (res.ok) setEntregados((l) => [...l, p.id]);
+      else setPremioError(res.error ?? "No se pudo entregar el premio.");
+    } catch {
+      setPremioError("Necesitas conexión para entregar el premio.");
+    }
+    setEntregando(null);
+  }
 
   async function aplicarCupon() {
     const codigo = cuponCodigo.trim();
@@ -190,6 +232,7 @@ export function VentaPOS({ cliente, loyaltyRaw, servicios, productos, barberos, 
       canjear: canjear && hayServicioLealtadEnCarrito && canjeAbiertoAhora,
       items,
       cuponId: cuponVigente?.cuponId ?? null,
+      premioId,
       clientId: crypto.randomUUID(),
       sucursalId,
       creadoEn: new Date().toISOString(),
@@ -292,7 +335,7 @@ export function VentaPOS({ cliente, loyaltyRaw, servicios, productos, barberos, 
 
       {puedeCanjear && (
         <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-xl border border-success/40 bg-success-dim p-3.5">
-          <input type="checkbox" checked={canjear} onChange={(e) => setCanjear(e.target.checked)} className="size-5 accent-[var(--success)]" />
+          <input type="checkbox" checked={canjear} onChange={(e) => { setCanjear(e.target.checked); if (e.target.checked) elegirPremio(null); }} className="size-5 accent-[var(--success)]" />
           <span className="text-sm text-ink">
             Canjear corte gratis en esta venta
             {canjear && !hayServicioLealtadEnCarrito && <span className="block text-xs text-warning">Agrega un corte para aplicarlo.</span>}
@@ -306,6 +349,56 @@ export function VentaPOS({ cliente, loyaltyRaw, servicios, productos, barberos, 
         <p className="mt-3 rounded-xl border border-warning/40 bg-warning/10 p-3.5 text-sm text-warning">
           El canje del corte gratis está disponible {CANJE_HORARIO}. Esta venta se registra normal y suma su sello.
         </p>
+      )}
+
+      {premios.length > 0 && (
+        <section className="mt-3 rounded-xl border border-accent/40 bg-accent-dim px-3.5 py-1">
+          <h2 className="pt-2.5 font-display text-lg font-bold text-ink">Premios de la ruleta</h2>
+          <ul className="divide-y divide-line">
+            {premios.map((p) => {
+              const usando = premioId === p.id;
+              const entregado = entregados.includes(p.id);
+              const aviso = !usando
+                ? null
+                : premioFueraHorario
+                  ? `Solo se canjea ${CANJE_HORARIO}.`
+                  : !cortePremio
+                    ? "Agrega un corte para aplicarlo."
+                    : null;
+              return (
+                <li key={p.id} className="flex items-center gap-3 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-ink">{p.nombre}</p>
+                    <p className="text-[13px] text-muted">
+                      {p.tipo === "descuento_corte" ? "Aplica a un corte · " : ""}Vence el {fmtVence(p.vence_en)}
+                    </p>
+                    {aviso && <p className="text-[13px] text-warning">{aviso}</p>}
+                  </div>
+                  {p.tipo === "regalo" ? (
+                    <button
+                      type="button"
+                      onClick={() => entregar(p)}
+                      disabled={entregado || entregando !== null}
+                      className="min-h-11 shrink-0 rounded-full border border-accent px-4 text-sm font-semibold text-accent disabled:border-line disabled:text-muted"
+                    >
+                      {entregado ? "Entregado" : entregando === p.id ? "…" : "Entregar"}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      aria-pressed={usando}
+                      onClick={() => elegirPremio(usando ? null : p.id)}
+                      className={`min-h-11 shrink-0 rounded-full border border-accent px-4 text-sm font-semibold ${usando ? "bg-accent text-accent-ink" : "text-accent"}`}
+                    >
+                      {usando ? "Quitar" : "Usar"}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {premioError && <p role="alert" className="pb-2.5 text-sm text-danger">{premioError}</p>}
+        </section>
       )}
 
       {/* Servicios */}
@@ -354,7 +447,9 @@ export function VentaPOS({ cliente, loyaltyRaw, servicios, productos, barberos, 
 
       {/* Cupón de descuento */}
       <h2 className="mb-2.5 mt-6 font-display text-lg font-bold text-ink">Cupón</h2>
-      {cuponVigente ? (
+      {premio ? (
+        <p className="text-sm text-muted">No se combina con el premio de la ruleta.</p>
+      ) : cuponVigente ? (
         <div className="flex items-center gap-3 rounded-xl border border-success/40 bg-success-dim p-3.5">
           <div className="min-w-0 flex-1">
             <p className="font-mono text-sm font-bold tracking-wide text-ink">{cuponVigente.codigo}</p>
@@ -408,7 +503,7 @@ export function VentaPOS({ cliente, loyaltyRaw, servicios, productos, barberos, 
           </div>
           <button
             onClick={confirmar}
-            disabled={submitting || items.length === 0}
+            disabled={submitting || items.length === 0 || (premio !== null && (!cortePremio || premioFueraHorario))}
             className="flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-full bg-accent text-base font-semibold text-accent-ink shadow-[0_0_28px_var(--accent-glow)] transition-transform active:scale-[0.98] disabled:opacity-40"
           >
             {submitting && <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />}
