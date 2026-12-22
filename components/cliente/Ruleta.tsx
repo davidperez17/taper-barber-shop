@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Isotipo } from "@/components/Isotipo";
 import { Button } from "@/components/ui/Button";
-import { ULTIMO_DIA, type Premio, type PremioIcono } from "@/lib/ruleta";
+import { ULTIMO_DIA, type NivelPremio, type Premio, type PremioIcono } from "@/lib/ruleta";
 import {
   prepararSonidos,
   setSilenciado,
@@ -20,6 +20,14 @@ const R_ARO = 197; // borde externo del aro de barbería
 const FRANJAS = 40;
 const VUELTAS = 6;
 const DURACION = 5600;
+
+/** Al detenerse: cuánto se ve la rueda antes del vale, y cómo reacciona. */
+const PARADA: Record<NivelPremio, { pausa: number; vibra: number[]; brillo: number; crece: number; veces: number }> = {
+  0: { pausa: 900, vibra: [], brillo: 0, crece: 1, veces: 1 },
+  1: { pausa: 900, vibra: [40], brillo: 40, crece: 1.02, veces: 1 },
+  2: { pausa: 1100, vibra: [50, 40, 90], brillo: 70, crece: 1.035, veces: 2 },
+  3: { pausa: 1500, vibra: [60, 40, 60, 40, 220], brillo: 110, crece: 1.05, veces: 3 },
+};
 
 const HUESO = "#f2efe6";
 const NEGRO = "#1c1c1c";
@@ -71,6 +79,7 @@ interface Props {
 export function Ruleta({ gajos, giros, yaGiro, sonidos, onGirar, onResultado }: Props) {
   const rueda = useRef<HTMLDivElement>(null);
   const puntero = useRef<HTMLDivElement>(null);
+  const disco = useRef<HTMLDivElement>(null);
   const angulo = useRef(0);
   const montada = useRef(true);
   // Candado síncrono: el estado `girando` llega tarde a un doble toque rápido.
@@ -139,6 +148,28 @@ export function Ruleta({ gajos, giros, yaGiro, sonidos, onGirar, onResultado }: 
     await anim.finished.catch(() => {});
   }
 
+  /** La rueda late (o niega con la cabeza, si no salió nada). */
+  function reaccionar(nivel: NivelPremio) {
+    if (reducido()) return;
+    const { vibra, brillo, crece, veces } = PARADA[nivel];
+    if (nivel === 0) {
+      disco.current?.animate(
+        [0, -7, 6, -4, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+        { duration: 520, easing: "ease-out" },
+      );
+      return;
+    }
+    navigator.vibrate?.(vibra);
+    disco.current?.animate(
+      [
+        { transform: "scale(1)", boxShadow: "0 0 0 0 rgba(245,200,0,0)" },
+        { transform: `scale(${crece})`, boxShadow: `0 0 ${brillo}px ${brillo / 7}px rgba(245,200,0,0.6)`, offset: 0.35 },
+        { transform: "scale(1)", boxShadow: "0 0 0 0 rgba(245,200,0,0)" },
+      ],
+      { duration: 480, iterations: veces, easing: "ease-in-out" },
+    );
+  }
+
   async function girar() {
     if (ocupada.current || giros < 1) return;
     ocupada.current = true;
@@ -154,9 +185,10 @@ export function Ruleta({ gajos, giros, yaGiro, sonidos, onGirar, onResultado }: 
       await animar(indice);
       if (!montada.current) return;
       setGanador(indice);
-      if (!premio.sinPremio) sonarPremio(sonidos, !!premio.mayor);
+      if (premio.nivel > 0) sonarPremio(sonidos, premio.nivel === 3);
+      reaccionar(premio.nivel);
       // Un momento para ver dónde cayó antes de abrir el vale.
-      await new Promise((r) => setTimeout(r, 900));
+      await new Promise((r) => setTimeout(r, PARADA[premio.nivel].pausa));
       if (montada.current) onResultado(premio);
     } catch {
       if (montada.current) setError(true);
@@ -189,7 +221,7 @@ export function Ruleta({ gajos, giros, yaGiro, sonidos, onGirar, onResultado }: 
           <Isotipo className="block w-full" />
         </div>
 
-        <div className="relative aspect-square w-full rounded-full shadow-[0_18px_50px_rgba(0,0,0,0.6)]">
+        <div ref={disco} className="relative aspect-square w-full rounded-full shadow-[0_18px_50px_rgba(0,0,0,0.6)]">
           <div ref={rueda} className="size-full will-change-transform">
             <svg
               viewBox="0 0 400 400"
@@ -205,9 +237,10 @@ export function Ruleta({ gajos, giros, yaGiro, sonidos, onGirar, onResultado }: 
 
               {gajos.map((p, i) => {
                 const claro = i % 2 === 1;
-                const fondo = p.mayor ? "var(--accent)" : claro ? HUESO : NEGRO;
-                const tinta = p.mayor || claro ? "var(--accent-ink)" : "var(--ink)";
-                const icono = p.mayor || claro ? "var(--accent-ink)" : "var(--accent)";
+                const mayor = p.nivel === 3;
+                const fondo = mayor ? "var(--accent)" : claro ? HUESO : NEGRO;
+                const tinta = mayor || claro ? "var(--accent-ink)" : "var(--ink)";
+                const icono = mayor || claro ? "var(--accent-ink)" : "var(--accent)";
                 return (
                   <g
                     key={i}

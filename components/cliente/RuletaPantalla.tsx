@@ -22,10 +22,12 @@ interface Props {
   girar: () => Promise<ResultadoGiro>;
   /** La rueda ya se detuvo: se puede refrescar la lista sin arruinar la sorpresa. */
   onResultado: () => void;
+  /** Se cerró el vale. Si viene, no se muestra "Mis premios". */
+  onPremioCerrado?: () => void;
 }
 
 /** Pantalla completa de la ruleta: rueda, premios guardados y probabilidades. */
-export function RuletaPantalla({ giros, yaGiro, probabilidades, ganados, girar, onResultado }: Props) {
+export function RuletaPantalla({ giros, yaGiro, probabilidades, ganados, girar, onResultado, onPremioCerrado }: Props) {
   const [oculto, setOculto] = useState<string | null>(null);
   // Ref y no estado: Ruleta llama a `mostrar` con el cierre del render en que se tocó el botón.
   const enJuego = useRef<ResultadoGiro | null>(null);
@@ -59,7 +61,7 @@ export function RuletaPantalla({ giros, yaGiro, probabilidades, ganados, girar, 
 
       <Ruleta gajos={GAJOS} giros={giros} yaGiro={yaGiro} sonidos={SONIDOS} onGirar={pedirGiro} onResultado={mostrar} />
 
-      <section className="mt-7">
+      {!onPremioCerrado && <section className="mt-7">
         <h2 className="font-display text-[22px] font-bold text-ink">Mis premios</h2>
         {visibles.length === 0 ? (
           <p className="mt-1.5 text-sm text-muted">Aquí guardas lo que ganes hasta que lo canjees.</p>
@@ -81,7 +83,7 @@ export function RuletaPantalla({ giros, yaGiro, probabilidades, ganados, girar, 
             ))}
           </ul>
         )}
-      </section>
+      </section>}
 
       <details className="mt-6 border-t border-line pt-4 text-sm text-muted">
         <summary className="cursor-pointer py-1 font-medium text-ink">Probabilidades de cada premio</summary>
@@ -95,7 +97,7 @@ export function RuletaPantalla({ giros, yaGiro, probabilidades, ganados, girar, 
         </ul>
       </details>
 
-      {abierto && <PremioGanado premio={abierto.premio} vigencia={abierto.vigencia} onClose={() => setAbierto(null)} />}
+      {abierto && <PremioGanado premio={abierto.premio} vigencia={abierto.vigencia} onClose={() => { setAbierto(null); onPremioCerrado?.(); }} />}
     </>
   );
 }

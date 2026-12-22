@@ -3,11 +3,23 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { girarRuleta } from "@/app/(cliente)/actions";
-import type { RuletaEstado, ResultadoGiro } from "@/lib/ruleta";
+import { PREMIOS, type RuletaEstado, type ResultadoGiro } from "@/lib/ruleta";
 import { RuletaPantalla } from "./RuletaPantalla";
 
+export type AccionGirar = () => Promise<ResultadoGiro | null>;
+
+interface Props {
+  estado: RuletaEstado;
+  /** Solo el prototipo la cambia, para simular el sorteo. */
+  accion?: AccionGirar;
+  /** true al empezar a girar; false si falló. */
+  onOcupada?: (ocupada: boolean) => void;
+  /** Si viene, la ruleta está de entrada: sin la lista de premios guardados. */
+  onPremioCerrado?: () => void;
+}
+
 /** La ruleta conectada al servidor. */
-export function RuletaCliente({ estado }: { estado: RuletaEstado }) {
+export function RuletaCliente({ estado, accion = girarRuleta, onOcupada, onPremioCerrado }: Props) {
   const router = useRouter();
   const [giros, setGiros] = useState(estado.giros);
   // Un refresh (p. ej. otra visita cobrada) trae un estado nuevo: manda ese.
@@ -18,10 +30,16 @@ export function RuletaCliente({ estado }: { estado: RuletaEstado }) {
   }
 
   async function girar(): Promise<ResultadoGiro> {
-    const r = await girarRuleta();
-    if (!r) throw new Error("Sin resultado");
-    setGiros(r.giros);
-    return r;
+    onOcupada?.(true);
+    try {
+      const r = await accion();
+      if (!r || !PREMIOS.some((p) => p.id === r.premioId)) throw new Error("Sin resultado");
+      setGiros(r.giros);
+      return r;
+    } catch (e) {
+      onOcupada?.(false);
+      throw e;
+    }
   }
 
   return (
@@ -32,6 +50,7 @@ export function RuletaCliente({ estado }: { estado: RuletaEstado }) {
       ganados={estado.ganados}
       girar={girar}
       onResultado={() => router.refresh()}
+      onPremioCerrado={onPremioCerrado}
     />
   );
 }

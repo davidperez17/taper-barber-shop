@@ -259,6 +259,75 @@ select:focus-visible {
   from { opacity: 0; transform: scale(0.85); }
   to   { opacity: 1; transform: scale(1); }
 }
+@keyframes taperFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* Ruleta: el vale según el premio (PremioGanado.tsx) */
+@keyframes taperPremioMayor {
+  0%   { opacity: 0; transform: scale(0.3) rotate(-9deg); }
+  45%  { opacity: 1; transform: scale(1.09) rotate(3deg); }
+  70%  { transform: scale(0.98) rotate(-1deg); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes taperNiModo {
+  0%   { opacity: 0; transform: translateY(-60px); }
+  35%  { opacity: 1; transform: translateY(0); }
+  50%  { transform: rotate(-14deg); }
+  65%  { transform: rotate(11deg); }
+  82%  { transform: rotate(-6deg); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes taperRayos {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to   { transform: translate(-50%, -50%) rotate(360deg); }
+}
+@keyframes taperDestello {
+  from { opacity: 0.75; }
+  to   { opacity: 0; }
+}
+@keyframes taperBrilloVale {
+  0%, 25%   { transform: translateX(-130%) skewX(-18deg); }
+  60%, 100% { transform: translateX(330%) skewX(-18deg); }
+}
+.premio-rayos {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 190vmax;
+  height: 190vmax;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0.13;
+  background: repeating-conic-gradient(var(--accent) 0deg 9deg, transparent 9deg 22.5deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 42%);
+  mask-image: radial-gradient(circle, #000 0%, transparent 42%);
+  animation: taperRayos 48s linear infinite;
+}
+.premio-rayos-mayor {
+  opacity: 0.32;
+  animation-duration: 26s;
+}
+.premio-destello {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 46%, #fff6c9 0%, rgba(245, 200, 0, 0.55) 35%, transparent 75%);
+  animation: taperDestello 620ms ease-out both;
+}
+.premio-brillo::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+  transform: translateX(-130%) skewX(-18deg);
+  animation: taperBrilloVale 2.8s ease-in-out 700ms infinite;
+}
+
 @keyframes taperConfetti {
   from { transform: translateY(-10px) rotate(0deg);   opacity: 1; }
   to   { transform: translateY(620px) rotate(540deg); opacity: 0; }
@@ -461,6 +530,14 @@ select:focus-visible {
   /* Sin movimiento: la barra del QR queda llena (el QR igual se renueva). */
   .qr-timer {
     animation: none !important;
+  }
+  /* Ruleta: rayos quietos, sin destello. */
+  .premio-rayos {
+    animation: none !important;
+  }
+  .premio-destello,
+  .premio-brillo::after {
+    display: none;
   }
   /* Halloween: estático (los murciélagos se ocultan con motion-reduce:hidden). */
   .hw-float,
