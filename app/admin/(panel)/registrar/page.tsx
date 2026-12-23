@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { registrarClienteAdmin, type NuevoClienteState } from "@/app/admin/actions";
+import { CodigoRegistro } from "@/components/admin/CodigoRegistro";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 
@@ -13,7 +14,11 @@ export default function RegistrarClientePage() {
   return (
     <div className="max-w-[440px]">
       <h1 className="font-display text-[26px] font-bold tracking-[-0.01em] text-ink">Cliente nuevo</h1>
-      <p className="mb-6 mt-1 text-sm text-muted">Alta rápida — luego registras su venta.</p>
+      <p className="mb-6 mt-1 text-sm text-muted">Dale un código o regístralo tú.</p>
+
+      <CodigoRegistro />
+
+      <h2 className="mb-4 font-display text-lg font-bold text-ink">Registrarlo aquí</h2>
 
       {/* key: remonta los inputs con los valores devueltos tras un error. */}
       <form action={action} key={state.error ?? ""}>
