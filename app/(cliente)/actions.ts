@@ -3,10 +3,10 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdmin } from "@/lib/supabase/admin";
+import { conexionActual } from "@/lib/ip";
 import { setQrToken, clearQrToken, getQrToken } from "@/lib/session";
 import { pushNuevoClienteStaff } from "@/lib/push/eventos";
 import { qrVigente, type QrVigente } from "@/lib/qr";
-import type { ClienteInfo } from "@/lib/types";
 import type { ResultadoGiro } from "@/lib/ruleta";
 
 export interface FormState {
@@ -41,24 +41,29 @@ export async function registerCliente(
   if (!esPinValido(pin)) return { error: "El PIN debe ser de 6 dígitos.", valores };
   if (pin !== pin2) return { error: "Los PIN no coinciden.", valores };
 
-  const sb = await createClient();
-  const { data, error } = await sb.rpc("register_cliente", {
+  // Con service role: solo el servidor conoce la IP real, y la base aplica el
+  // límite por conexión (0052).
+  const { data, error } = await createAdmin().rpc("register_cliente_web", {
+    p_conexion: await conexionActual(),
     p_nombre: nombre,
     p_telefono: telefono,
     p_correo: correo || null,
     p_pin: pin,
   });
+  if (error) return { error: "No pudimos crear tu cuenta. Intenta de nuevo.", valores };
 
-  if (error) {
-    return {
-      error: error.message.includes("teléfono")
-        ? "Ya existe una cuenta con ese teléfono. Inicia sesión."
-        : "No pudimos crear tu cuenta. Intenta de nuevo.",
-      valores,
-    };
+  const res = data as
+    | { ok: true; qr_token: string }
+    | { ok: false; error: "limite" | "telefono_existe"; segundos?: number };
+  if (!res.ok) {
+    if (res.error === "limite") {
+      const min = Math.max(1, Math.ceil((res.segundos ?? 600) / 60));
+      return { error: `Demasiados registros desde esta conexión. Espera ${min} min o regístrate en la barbería.`, valores };
+    }
+    return { error: "Ya existe una cuenta con ese teléfono. Inicia sesión.", valores };
   }
 
-  await setQrToken((data as ClienteInfo).qr_token);
+  await setQrToken(res.qr_token);
   await pushNuevoClienteStaff(nombre);
   redirect("/tarjeta");
 }
