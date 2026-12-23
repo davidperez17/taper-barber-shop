@@ -362,7 +362,9 @@ export function VentaPOS({ cliente, loyaltyRaw, servicios, productos, barberos, 
             {listaPremios.map((p) => {
               const usando = premioId === p.id;
               const entregado = entregados.some((e) => e.id === p.id);
-              const aviso = !usando
+              const aviso = p.falta_compra && !entregado
+                ? "Pide una compra pagada anterior. Registra primero una venta."
+                : !usando
                 ? null
                 : premioFueraHorario
                   ? `Solo se canjea ${CANJE_HORARIO}.`
@@ -384,7 +386,7 @@ export function VentaPOS({ cliente, loyaltyRaw, servicios, productos, barberos, 
                     <button
                       type="button"
                       onClick={() => entregar(p)}
-                      disabled={entregado || entregando !== null}
+                      disabled={entregado || entregando !== null || p.falta_compra}
                       className="min-h-11 shrink-0 rounded-full border border-accent px-4 text-sm font-semibold text-accent disabled:border-line disabled:text-muted"
                     >
                       {entregado ? "Entregado" : entregando === p.id ? "…" : "Entregar"}
@@ -394,7 +396,7 @@ export function VentaPOS({ cliente, loyaltyRaw, servicios, productos, barberos, 
                       type="button"
                       aria-pressed={usando}
                       onClick={() => elegirPremio(usando ? null : p.id)}
-                      disabled={p.disponible === false}
+                      disabled={p.disponible === false || p.falta_compra}
                       className={`min-h-11 shrink-0 rounded-full border border-accent px-4 text-sm font-semibold disabled:border-line disabled:text-muted ${usando ? "bg-accent text-accent-ink" : "text-accent"}`}
                     >
                       {p.disponible === false ? "Aún no" : usando ? "Quitar" : "Usar"}

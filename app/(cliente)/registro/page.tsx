@@ -14,6 +14,7 @@ export default function RegistroPage() {
   const [state, action, pending] = useActionState(registerCliente, initial);
   const [pin, setPin] = useState("");
   const [pin2, setPin2] = useState("");
+  const [codigo, setCodigo] = useState("");
   // Validación local (PIN distinto) antes de ir al servidor.
   const [errLocal, setErrLocal] = useState<string | null>(null);
 
@@ -35,11 +36,23 @@ export default function RegistroPage() {
       </Link>
 
       <h1 className="font-display text-[32px] font-bold leading-tight tracking-[-0.01em] text-ink">Crea tu cuenta</h1>
-      <p className="mb-7 mt-1.5 text-sm text-muted">Tarda menos de 1 minuto</p>
+      <p className="mb-7 mt-1.5 text-sm text-muted">Pide tu código en recepción. Tarda menos de 1 minuto.</p>
 
       {/* key: remonta los inputs con los valores devueltos tras un error
           (React 19 resetea el form tras cada submit). */}
       <form action={action} onSubmit={validar} key={state.error ?? ""}>
+        <Input
+          label="Código de recepción"
+          hint="· 6 dígitos"
+          name="codigo"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          placeholder="000000"
+          required
+          value={codigo}
+          // Solo dígitos, máx. 6 (pegar "123 456" no se corta a "123 45").
+          onChange={(e) => setCodigo(e.target.value.replace(/\D/g, "").slice(0, 6))}
+        />
         <Input label="Nombre completo" name="nombre" placeholder="Tu nombre" autoComplete="name" maxLength={60} required defaultValue={state.valores?.nombre} />
         <Input label="Teléfono" name="telefono" prefix="+502" placeholder="0000 0000" inputMode="tel" autoComplete="tel" required defaultValue={state.valores?.telefono} />
         <Input label="Correo" hint="· opcional" name="correo" type="email" placeholder="tu@correo.com" inputMode="email" autoComplete="email" defaultValue={state.valores?.correo} />
@@ -51,7 +64,7 @@ export default function RegistroPage() {
           <p role="alert" className="mb-4 text-sm text-danger">{error}</p>
         )}
 
-        <Button type="submit" loading={pending} disabled={pin.length < 6 || pin2.length < 6}>Crear mi cuenta</Button>
+        <Button type="submit" loading={pending} disabled={codigo.length < 6 || pin.length < 6 || pin2.length < 6}>Crear mi cuenta</Button>
       </form>
 
       <p className="mt-4 text-center text-xs leading-relaxed text-subtle">

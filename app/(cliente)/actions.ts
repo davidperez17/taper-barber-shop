@@ -20,7 +20,7 @@ export interface FormState {
 
 const esPinValido = (pin: string) => /^\d{6}$/.test(pin);
 
-/** Registro rápido: nombre + teléfono + PIN → crea cuenta, abre sesión. */
+/** Registro: código de recepción + nombre + teléfono + PIN → crea cuenta, abre sesión. */
 export async function registerCliente(
   _prev: FormState,
   formData: FormData,
@@ -30,10 +30,12 @@ export async function registerCliente(
   const correo = String(formData.get("correo") ?? "").trim();
   const pin = String(formData.get("pin") ?? "");
   const pin2 = String(formData.get("pin2") ?? "");
+  const codigo = String(formData.get("codigo") ?? "").replace(/\D/g, "");
   const valores = { nombre, telefono, correo };
   // Largo máximo del nombre (evita spam en el push "cliente nuevo" al staff).
   const NOMBRE_MAX = 60;
 
+  if (!/^\d{6}$/.test(codigo)) return { error: "Escribe el código de 6 dígitos que te dieron en recepción.", valores };
   if (!nombre) return { error: "Escribe tu nombre.", valores };
   if (nombre.length > NOMBRE_MAX) return { error: `El nombre admite máximo ${NOMBRE_MAX} caracteres.`, valores };
   if (telefono.replace(/\D/g, "").length < 8) return { error: "Escribe un teléfono válido.", valores };
@@ -42,23 +44,27 @@ export async function registerCliente(
   if (pin !== pin2) return { error: "Los PIN no coinciden.", valores };
 
   // Con service role: solo el servidor conoce la IP real, y la base aplica el
-  // límite por conexión (0052).
+  // límite por conexión y gasta el código (0052, 0054).
   const { data, error } = await createAdmin().rpc("register_cliente_web", {
     p_conexion: await conexionActual(),
     p_nombre: nombre,
     p_telefono: telefono,
     p_correo: correo || null,
     p_pin: pin,
+    p_codigo: codigo,
   });
   if (error) return { error: "No pudimos crear tu cuenta. Intenta de nuevo.", valores };
 
   const res = data as
     | { ok: true; qr_token: string }
-    | { ok: false; error: "limite" | "telefono_existe"; segundos?: number };
+    | { ok: false; error: "limite" | "codigo_invalido" | "telefono_existe"; segundos?: number };
   if (!res.ok) {
     if (res.error === "limite") {
       const min = Math.max(1, Math.ceil((res.segundos ?? 600) / 60));
-      return { error: `Demasiados registros desde esta conexión. Espera ${min} min o regístrate en la barbería.`, valores };
+      return { error: `Demasiados intentos desde esta conexión. Espera ${min} min o pide en recepción que te registren.`, valores };
+    }
+    if (res.error === "codigo_invalido") {
+      return { error: "El código no es válido o ya venció. Pide uno nuevo en recepción.", valores };
     }
     return { error: "Ya existe una cuenta con ese teléfono. Inicia sesión.", valores };
   }

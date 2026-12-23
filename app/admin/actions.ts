@@ -295,6 +295,16 @@ export async function registrarClienteAdmin(
   redirect(`/admin/venta/${(data as { id: string }).id}`);
 }
 
+/** Código de un solo uso para que un cliente cree su cuenta en su teléfono (0054). */
+export async function generarCodigoRegistro(): Promise<{ ok: true; codigo: string } | { ok: false; error: string }> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("generar_codigo_registro");
+  if (error || !data) {
+    return { ok: false, error: error?.code === "42501" ? "No autorizado. Vuelve a iniciar sesión." : "No se pudo generar el código. Intenta de nuevo." };
+  }
+  return { ok: true, codigo: data as string };
+}
+
 // ── CRM: ficha de cliente ───────────────────────────────────────
 export interface ActionResult {
   ok: boolean;

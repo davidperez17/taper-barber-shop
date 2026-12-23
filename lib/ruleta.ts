@@ -72,6 +72,8 @@ export interface PremioPendiente {
   vence_en: string;
   /** false = aún no llega su primer día de canje. */
   disponible?: boolean;
+  /** true = el cliente aún no tiene ninguna compra pagada (0054). */
+  falta_compra?: boolean;
 }
 
 /** La probabilidad (%) en palabras; sale del valor vigente en la base. */
